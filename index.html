@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dasbor Control 360</title>
+    <title>Dasbor Control 360 - Enterprise ERP</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Poppins -->
@@ -13,9 +13,82 @@
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            DEFAULT: '#fd8520',
+                            light: '#fff3e8',
+                            hover: '#fef1e1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
     <style>
         body {
             font-family: 'Poppins', sans-serif;
+        }
+        /* Custom Scrollbar for Sidebar */
+        #nav-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        #nav-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        #nav-scroll::-webkit-scrollbar-thumb {
+            background: #e2e8f0;
+            border-radius: 10px;
+        }
+        #nav-scroll:hover::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+        }
+        /* Submenu Transition */
+        .submenu {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .submenu.open {
+            max-height: 800px;
+        }
+        .rotate-icon {
+            transition: transform 0.3s ease;
+        }
+        .rotate-icon.active {
+            transform: rotate(180deg);
+        }
+        /* Active State Helpers */
+        .nav-link-active {
+            background-color: #fff3e8 !important;
+            color: #fd8520 !important;
+            font-weight: 600;
+        }
+        .nav-link-active i {
+            color: #fd8520 !important;
+        }
+        /* Dropdown Animation */
+        .dropdown-enter {
+            opacity: 0;
+            transform: translateY(-10px);
+            pointer-events: none;
+        }
+        .dropdown-show {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+        .transition-dropdown {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        /* Modal Animation */
+        .modal-backdrop {
+            background-color: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(4px);
         }
     </style>
 </head>
@@ -24,86 +97,275 @@
     <!-- Overlay for Mobile Sidebar -->
     <div id="sidebarOverlay" class="fixed inset-0 bg-gray-900/50 z-40 hidden lg:hidden transition-opacity" onclick="toggleSidebar()"></div>
 
-    <!-- Sidebar -->
-    <aside id="sidebar" class="w-64 bg-white border-r border-gray-200 flex flex-col justify-between h-full z-50 fixed lg:relative transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
-        <div>
-            <!-- Logo -->
-            <div class="p-6 flex items-center">
-                <img 
-                    src="https://res.cloudinary.com/deyvclbms/image/upload/q_auto/f_auto/v1778591060/logo_control360_tpwqny.png" 
-                    alt="Brand Cotit Logo" 
-                    class="h-10 w-auto object-contain"
-                    onerror="this.onerror=null; this.src='https://placehold.co/150x40/f36b21/white?text=Control+360';"
-                />
+    <!-- Global Search Modal -->
+    <div id="searchModal" class="fixed inset-0 z-[100] flex items-start justify-center pt-24 hidden transition-opacity duration-300">
+        <div class="fixed inset-0 modal-backdrop" onclick="closeSearch()"></div>
+        <div class="relative w-full max-w-2xl bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden transform transition-all duration-300 scale-95 opacity-0" id="searchPanel">
+            <div class="flex items-center p-4 border-b border-gray-100">
+                <i data-lucide="search" class="w-5 h-5 text-gray-400 mr-3"></i>
+                <input type="text" id="globalSearchInput" placeholder="Search invoices, customers, modules..." class="flex-1 text-sm outline-none bg-transparent text-gray-800">
+                <kbd class="px-2 py-1 text-[10px] font-bold text-gray-400 bg-gray-50 border border-gray-200 rounded">ESC</kbd>
             </div>
-
-            <!-- Menu -->
-            <div class="mt-2">
-                <div class="px-8 text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Menu</div>
+            <div class="max-h-[400px] overflow-y-auto p-2">
+                <div class="px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Recent Searches</div>
                 <div class="space-y-1">
-                    <!-- Active Item -->
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 bg-[#fdeade] text-[#f36b21] font-medium">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="layout-dashboard" class="w-[18px] h-[18px] transition-colors text-[#f36b21]"></i>
-                            <span class="text-sm">Dashboard</span>
+                    <button class="w-full flex items-center justify-between px-3 py-2 rounded-md hover:bg-gray-50 transition-colors group">
+                        <div class="flex items-center gap-3 text-sm text-gray-700">
+                            <i data-lucide="file-text" class="w-4 h-4 text-gray-400"></i>
+                            <span>Invoice #KAS-000024</span>
                         </div>
-                    </div>
-                    <!-- Inactive Items -->
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="users" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Relations</span>
+                        <span class="text-[10px] text-gray-400 group-hover:block">Order Management</span>
+                    </button>
+                    <button class="w-full flex items-center justify-between px-3 py-2 rounded-md hover:bg-gray-50 transition-colors group">
+                        <div class="flex items-center gap-3 text-sm text-gray-700">
+                            <i data-lucide="user" class="w-4 h-4 text-gray-400"></i>
+                            <span>Acme Corp</span>
                         </div>
-                    </div>
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="credit-card" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Sales & Billing</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-4 h-4 transition-colors text-gray-400 group-hover:text-[#f36b21]"></i>
-                    </div>
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="box" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Catalog & Stock</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-4 h-4 transition-colors text-gray-400 group-hover:text-[#f36b21]"></i>
-                    </div>
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="shopping-cart" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Purchasing</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-4 h-4 transition-colors text-gray-400 group-hover:text-[#f36b21]"></i>
-                    </div>
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="hammer" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Projects & Work Orders</span>
-                        </div>
-                        <i data-lucide="chevron-down" class="w-4 h-4 transition-colors text-gray-400 group-hover:text-[#f36b21]"></i>
-                    </div>
+                        <span class="text-[10px] text-gray-400">CRM & Relations</span>
+                    </button>
+                </div>
+                <div class="mt-4 px-3 py-2 text-[10px] font-bold text-gray-400 uppercase tracking-widest">Modules</div>
+                <div class="grid grid-cols-2 gap-1 p-1">
+                    <button class="flex items-center gap-2 p-2 rounded-md hover:bg-orange-50 text-xs text-gray-600 transition-colors group">
+                        <i data-lucide="factory" class="w-4 h-4 group-hover:text-brand"></i> Manufacturing
+                    </button>
+                    <button class="flex items-center gap-2 p-2 rounded-md hover:bg-orange-50 text-xs text-gray-600 transition-colors group">
+                        <i data-lucide="box" class="w-4 h-4 group-hover:text-brand"></i> Inventory
+                    </button>
                 </div>
             </div>
-
-            <!-- Support -->
-            <div class="mt-8">
-                <div class="px-8 text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Support</div>
-                <div class="space-y-1">
-                    <div class="group flex items-center justify-between px-4 py-2.5 mx-4 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-[#fdeade] hover:text-[#f36b21]">
-                        <div class="flex items-center gap-3">
-                            <i data-lucide="ticket" class="w-[18px] h-[18px] transition-colors text-gray-500 group-hover:text-[#f36b21]"></i>
-                            <span class="text-sm">Tickets</span>
-                        </div>
-                    </div>
+            <div class="p-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center text-[10px] text-gray-400 font-medium">
+                <div class="flex items-center gap-4">
+                    <span><kbd class="bg-white border px-1 rounded shadow-sm">↵</kbd> Select</span>
+                    <span><kbd class="bg-white border px-1 rounded shadow-sm">↑↓</kbd> Navigate</span>
                 </div>
+                <span>Control 360 Search</span>
             </div>
         </div>
+    </div>
 
-        <!-- Bottom Actions -->
-        <div class="p-3.5 mx-4 mb-4 bg-gray-50 rounded-lg flex items-center justify-center gap-8 text-gray-600 border border-gray-100">
-            <button class="hover:text-gray-900 transition-colors"><i data-lucide="headset" class="w-5 h-5" style="stroke-width: 2.2;"></i></button>
-            <button class="hover:text-gray-900 transition-colors"><i data-lucide="newspaper" class="w-5 h-5" style="stroke-width: 2.2;"></i></button>
+    <!-- AI Chat Panel -->
+    <div id="aiChatPanel" class="fixed top-0 right-0 h-full w-[400px] bg-white shadow-2xl border-l border-gray-100 z-[100] transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="p-4 border-b border-gray-100 flex items-center justify-between bg-white shrink-0">
+            <div class="flex items-center gap-2">
+                <img src="https://res.cloudinary.com/deyvclbms/image/upload/q_auto/f_auto/v1778591313/favicon-360-ai_gxvaer.png" class="w-6 h-6" alt="AI">
+                <span class="text-sm font-bold text-gray-800">360 AI Assistant</span>
+            </div>
+            <button onclick="toggleAIPanel()" class="text-gray-400 hover:text-gray-600 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div id="chatContent" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+            <div class="bg-white p-3 rounded-lg border border-gray-100 text-xs text-gray-600 leading-relaxed shadow-sm">
+                Hello GD! I'm your ERP Assistant. How can I help you optimize your operations today?
+            </div>
+            <div class="bg-brand text-white p-3 rounded-lg text-xs self-end ml-8 shadow-sm">
+                Check inventory status for raw materials.
+            </div>
+            <div class="bg-white p-3 rounded-lg border border-gray-100 text-xs text-gray-600 leading-relaxed shadow-sm">
+                I've analyzed the stock. Copper Plates are reaching critical levels (12% remaining). Would you like me to draft a Purchase Request for Nimag Wholesale?
+            </div>
+        </div>
+        <div class="p-4 border-t border-gray-100 bg-white">
+            <div class="relative">
+                <textarea rows="2" placeholder="Ask AI anything..." class="w-full pl-4 pr-10 py-2 border border-gray-200 rounded-lg text-xs outline-none focus:border-brand transition-colors resize-none"></textarea>
+                <button class="absolute right-2 bottom-2 bg-brand text-white p-1.5 rounded-md hover:bg-orange-600 transition-colors">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="w-72 bg-white border-r border-gray-200 flex flex-col h-full z-50 fixed lg:relative transform -translate-x-full lg:translate-x-0 transition-transform duration-300">
+        <!-- Sidebar Header -->
+        <div class="p-6 shrink-0 flex items-center justify-between">
+            <img 
+                src="https://res.cloudinary.com/deyvclbms/image/upload/q_auto/f_auto/v1778591060/logo_control360_tpwqny.png" 
+                alt="Brand Cotit Logo" 
+                class="h-9 w-auto object-contain"
+                onerror="this.onerror=null; this.src='https://placehold.co/150x40/fd8520/white?text=Control+360';"
+            />
+            <button onclick="toggleSidebar()" class="lg:hidden text-gray-400 hover:text-gray-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- Navigation Scrollable Area -->
+        <div id="nav-scroll" class="flex-1 overflow-y-auto pb-6">
+            
+            <!-- GROUP: CORE -->
+            <div class="mt-2">
+                <div class="px-8 text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest">Main Modules</div>
+                <div class="space-y-0.5">
+                    
+                    <!-- Dashboard -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-dashboard')" data-nav="dashboard" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 nav-link-active">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="layout-dashboard" class="w-[18px] h-[18px]"></i>
+                                <span class="text-sm">Dashboard</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon active"></i>
+                        </div>
+                        <div id="sub-dashboard" class="submenu open pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs font-semibold text-brand hover:text-orange-600">Overview</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Analytics</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">KPI Monitor</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">AI Insights</a>
+                        </div>
+                    </div>
+
+                    <!-- CRM & Relations -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-crm')" data-nav="crm" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="users" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">CRM & Relations</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-crm" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Customers</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Leads</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Opportunities</a>
+                        </div>
+                    </div>
+
+                    <!-- Sales & Billing -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-sales')" data-nav="sales" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="credit-card" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Sales & Billing</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-sales" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Quotations</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Sales Orders</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Invoices <span class="ml-2 bg-red-100 text-red-600 px-1.5 py-0.5 rounded text-[9px] font-bold">24</span></a>
+                        </div>
+                    </div>
+
+                    <!-- Purchasing -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-purchasing')" data-nav="purchasing" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="shopping-bag" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Purchasing</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-purchasing" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Purchase Requests</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Purchase Orders</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GROUP: OPERATIONS -->
+            <div class="mt-6">
+                <div class="px-8 text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest">Operations</div>
+                <div class="space-y-0.5">
+                    
+                    <!-- Inventory -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-inventory')" data-nav="inventory" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="box" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Inventory & Warehouse</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-inventory" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Product Catalog</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Inventory Levels</a>
+                        </div>
+                    </div>
+
+                    <!-- Manufacturing -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-manufacturing')" data-nav="manufacturing" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="factory" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Manufacturing</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-manufacturing" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Bill of Materials (BOM)</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Production Planning</a>
+                        </div>
+                    </div>
+
+                    <!-- Projects -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-projects')" data-nav="projects" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="clipboard-list" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Projects & Work Orders</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-projects" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Project Tracker</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Tasks Management</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GROUP: ADMINISTRATION -->
+            <div class="mt-6">
+                <div class="px-8 text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest">Enterprise Support</div>
+                <div class="space-y-0.5">
+                    
+                    <!-- Finance -->
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-finance')" data-nav="finance" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="landmark" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">Finance & Accounting</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-finance" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">General Ledger</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Accounts Payable</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- GROUP: SYSTEM -->
+            <div class="mt-6">
+                <div class="px-8 text-[10px] font-bold text-gray-400 mb-2 uppercase tracking-widest">Configuration</div>
+                <div class="space-y-0.5">
+                    <div class="px-4">
+                        <div onclick="handleNavClick(this, 'sub-admin')" data-nav="admin" class="nav-item group flex items-center justify-between px-4 py-2 rounded-md cursor-pointer transition-all duration-200 text-gray-600 hover:bg-brand-light hover:text-brand">
+                            <div class="flex items-center gap-3">
+                                <i data-lucide="settings" class="w-[18px] h-[18px] text-gray-400 group-hover:text-brand"></i>
+                                <span class="text-sm">System Administration</span>
+                            </div>
+                            <i data-lucide="chevron-down" class="w-4 h-4 rotate-icon"></i>
+                        </div>
+                        <div id="sub-admin" class="submenu pl-11 pr-4 space-y-1 mt-1">
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">User Management</a>
+                            <a href="#" class="block py-1.5 text-xs text-gray-500 hover:text-brand">Roles & Permissions</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Sidebar Footer Action -->
+        <div class="p-4 shrink-0 border-t border-gray-100 bg-gray-50/50">
+            <div class="flex items-center justify-center gap-6 text-gray-400">
+                <button class="hover:text-brand transition-colors p-2" title="Support"><i data-lucide="headset" class="w-5 h-5"></i></button>
+                <button onclick="toggleDropdown('notifDropdown')" class="hover:text-brand transition-colors p-2" title="Notifications"><i data-lucide="bell" class="w-5 h-5"></i></button>
+                <button class="hover:text-brand transition-colors p-2" title="Sign Out"><i data-lucide="log-out" class="w-5 h-5"></i></button>
+            </div>
         </div>
     </aside>
 
@@ -111,60 +373,173 @@
     <main class="flex-1 flex flex-col h-full overflow-hidden relative w-full">
         
         <!-- Header -->
-        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full">
+        <header class="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 sm:px-6 z-10 w-full shrink-0">
             <div class="flex items-center gap-2 sm:gap-4">
                 <button onclick="toggleSidebar()" class="w-10 h-10 shrink-0 flex items-center justify-center bg-[#f8fafc] hover:bg-gray-100 rounded-lg border border-gray-100 transition-colors shadow-sm">
                     <div class="flex flex-col gap-[4px] items-start w-[18px]">
-                        <div class="w-full h-[2px] bg-[#f36b21] rounded-full"></div>
-                        <div class="w-[60%] h-[2px] bg-[#f36b21] rounded-full"></div>
-                        <div class="w-full h-[2px] bg-[#f36b21] rounded-full"></div>
+                        <div class="w-full h-[2px] bg-brand rounded-full"></div>
+                        <div class="w-[60%] h-[2px] bg-brand rounded-full"></div>
+                        <div class="w-full h-[2px] bg-brand rounded-full"></div>
                     </div>
                 </button>
-                <button class="flex items-center gap-2.5 bg-[#faebd7] px-3 py-1.5 rounded-lg border border-[#f0d6b9] text-sm hover:bg-[#f3dfc6] transition-colors">
+                
+                <!-- AI Assistant Button -->
+                <button onclick="toggleAIPanel()" class="flex items-center gap-2.5 bg-[#faebd7] px-3 py-1.5 rounded-lg border border-[#f0d6b9] text-sm hover:bg-[#f3dfc6] transition-colors group">
                     <img 
                         src="https://res.cloudinary.com/deyvclbms/image/upload/q_auto/f_auto/v1778591313/favicon-360-ai_gxvaer.png" 
                         alt="360 AI Icon" 
-                        class="w-5 h-5 sm:w-6 sm:h-6 object-contain"
+                        class="w-5 h-5 sm:w-6 sm:h-6 object-contain group-hover:scale-110 transition-transform"
                     />
-                    <span class="hidden md:inline text-[#4b5563] font-medium pr-1">360 AI Assistant</span>
+                    <span class="hidden md:inline text-[#4b5563] font-semibold pr-1">360 AI Assistant</span>
                     <span class="hidden lg:flex items-center gap-1.5">
-                        <kbd class="font-sans bg-[#f8fafc] border border-gray-200 text-[#64748b] rounded flex items-center justify-center w-[22px] h-[22px] text-[10px] font-semibold shadow-sm">⌘</kbd>
-                        <kbd class="font-sans bg-[#f8fafc] border border-gray-200 text-[#64748b] rounded flex items-center justify-center w-[22px] h-[22px] text-[10px] font-semibold shadow-sm">K</kbd>
+                        <kbd class="font-sans bg-white/60 border border-gray-200 text-[#64748b] rounded flex items-center justify-center w-[22px] h-[22px] text-[10px] font-bold shadow-sm">⌘</kbd>
+                        <kbd class="font-sans bg-white/60 border border-gray-200 text-[#64748b] rounded flex items-center justify-center w-[22px] h-[22px] text-[10px] font-bold shadow-sm">K</kbd>
                     </span>
                 </button>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-4">
-                <button class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-md border border-gray-200 text-sm font-medium text-gray-700 hover:bg-gray-50">
-                    <i data-lucide="plus" class="w-4 h-4 text-[#f36b21]"></i>
-                    <span class="hidden lg:inline">Quick Actions</span>
-                </button>
-                <button class="text-gray-600 hover:text-gray-900"><i data-lucide="search" class="w-5 h-5"></i></button>
-                <button class="text-gray-600 hover:text-gray-900"><i data-lucide="bell" class="w-5 h-5"></i></button>
-                <div class="flex items-center gap-2 cursor-pointer ml-1 sm:ml-0">
-                    <div class="w-8 h-8 shrink-0 rounded-full bg-gray-200 flex items-center justify-center text-sm font-bold text-gray-600">
-                        GD
+            <div class="flex items-center gap-2 sm:gap-4 relative">
+                <!-- Quick Actions -->
+                <div class="relative">
+                    <button onclick="toggleDropdown('quickActionsDropdown')" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-md border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+                        <i data-lucide="plus" class="w-4 h-4 text-brand"></i>
+                        <span class="hidden lg:inline">Quick Actions</span>
+                        <i data-lucide="chevron-down" class="w-3 h-3 text-gray-400"></i>
+                    </button>
+                    <!-- Quick Actions Dropdown -->
+                    <div id="quickActionsDropdown" class="absolute right-0 top-full mt-2 w-64 bg-white rounded-lg shadow-xl border border-gray-100 z-[60] dropdown-enter transition-dropdown overflow-hidden">
+                        <div class="px-4 py-2 bg-gray-50 text-[10px] font-bold text-gray-400 uppercase tracking-widest border-b border-gray-100">Action Center</div>
+                        <div class="p-1">
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-orange-50 hover:text-brand rounded transition-colors flex items-center gap-2">
+                                <i data-lucide="file-plus" class="w-4 h-4 text-gray-400"></i> Create Invoice
+                            </button>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-orange-50 hover:text-brand rounded transition-colors flex items-center gap-2">
+                                <i data-lucide="shopping-cart" class="w-4 h-4 text-gray-400"></i> Create Purchase Order
+                            </button>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-orange-50 hover:text-brand rounded transition-colors flex items-center gap-2">
+                                <i data-lucide="user-plus" class="w-4 h-4 text-gray-400"></i> New Customer
+                            </button>
+                            <div class="h-px bg-gray-100 my-1"></div>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-orange-50 hover:text-brand rounded transition-colors flex items-center gap-2">
+                                <i data-lucide="factory" class="w-4 h-4 text-gray-400"></i> Manufacturing Order
+                            </button>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-orange-50 hover:text-brand rounded transition-colors flex items-center gap-2">
+                                <i data-lucide="clipboard-check" class="w-4 h-4 text-gray-400"></i> Create Support Ticket
+                            </button>
+                        </div>
                     </div>
-                    <div class="hidden sm:block text-[10px] text-gray-400 leading-tight">vandermeer</div>
+                </div>
+
+                <div class="h-6 w-px bg-gray-200 hidden sm:block"></div>
+                
+                <!-- Search Icon -->
+                <button onclick="openSearch()" class="text-gray-500 hover:text-gray-900 transition-colors p-1.5" title="Search (⌘K)"><i data-lucide="search" class="w-5 h-5"></i></button>
+                
+                <!-- Notif Icon -->
+                <div class="relative">
+                    <button onclick="toggleDropdown('notifDropdown')" class="text-gray-500 hover:text-gray-900 transition-colors p-1.5 relative">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white animate-pulse"></span>
+                    </button>
+                    <!-- Notifications Dropdown -->
+                    <div id="notifDropdown" class="absolute right-0 top-full mt-2 w-80 bg-white rounded-lg shadow-xl border border-gray-100 z-[60] dropdown-enter transition-dropdown overflow-hidden">
+                        <div class="px-4 py-3 bg-white border-b border-gray-100 flex justify-between items-center">
+                            <span class="text-sm font-bold text-gray-800">Notifications</span>
+                            <span class="text-[10px] bg-brand text-white px-2 py-0.5 rounded-full font-bold">3 New</span>
+                        </div>
+                        <div class="max-h-[350px] overflow-y-auto">
+                            <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer">
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded bg-red-50 flex items-center justify-center shrink-0">
+                                        <i data-lucide="alert-circle" class="w-4 h-4 text-red-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-[11px] font-bold text-gray-800">Inventory Warning</p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">Copper Plate stock below 12%.</p>
+                                        <p class="text-[9px] text-gray-400 mt-1">2 mins ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer">
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded bg-blue-50 flex items-center justify-center shrink-0">
+                                        <i data-lucide="credit-card" class="w-4 h-4 text-blue-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-[11px] font-bold text-gray-800">Payment Received</p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">€3,400.00 from Global Tech.</p>
+                                        <p class="text-[9px] text-gray-400 mt-1">1 hour ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-3 border-b border-gray-50 hover:bg-gray-50 transition-colors cursor-pointer">
+                                <div class="flex gap-3">
+                                    <div class="w-8 h-8 rounded bg-orange-50 flex items-center justify-center shrink-0">
+                                        <i data-lucide="clipboard" class="w-4 h-4 text-brand"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-[11px] font-bold text-gray-800">Maintenance Schedule</p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">Machine A-04 routine check today.</p>
+                                        <p class="text-[9px] text-gray-400 mt-1">4 hours ago</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="w-full py-3 bg-gray-50 text-[10px] font-bold text-gray-500 hover:text-brand transition-colors uppercase tracking-widest">View All Notifications</button>
+                    </div>
+                </div>
+
+                <!-- Profile Area -->
+                <div class="relative">
+                    <div onclick="toggleDropdown('profileDropdown')" class="flex items-center gap-3 cursor-pointer pl-2 group">
+                        <div class="flex flex-col items-end hidden sm:flex">
+                            <span class="text-xs font-bold text-gray-800 group-hover:text-brand transition-colors">GD Vandermeer</span>
+                            <span class="text-[10px] text-gray-400">System Admin</span>
+                        </div>
+                        <div class="w-9 h-9 shrink-0 rounded-lg bg-orange-50 flex items-center justify-center text-sm font-bold text-brand group-hover:bg-orange-100 transition-colors shadow-sm">
+                            GD
+                        </div>
+                    </div>
+                    <!-- Profile Dropdown -->
+                    <div id="profileDropdown" class="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 z-[60] dropdown-enter transition-dropdown overflow-hidden">
+                        <div class="p-2 space-y-1">
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 rounded flex items-center gap-2">
+                                <i data-lucide="user" class="w-4 h-4 text-gray-400"></i> My Profile
+                            </button>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 rounded flex items-center gap-2">
+                                <i data-lucide="settings" class="w-4 h-4 text-gray-400"></i> Settings
+                            </button>
+                            <button class="w-full text-left px-3 py-2 text-xs text-gray-600 hover:bg-gray-50 rounded flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-gray-400"></i> Activity Logs
+                            </button>
+                            <div class="h-px bg-gray-100 my-1"></div>
+                            <button class="w-full text-left px-3 py-2 text-xs text-red-500 hover:bg-red-50 rounded flex items-center gap-2">
+                                <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+                            </button>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>
 
-        <!-- Scrollable Content -->
+        <!-- Scrollable Content Area -->
         <div class="flex-1 overflow-y-auto p-6 lg:p-8">
             <div class="max-w-7xl mx-auto space-y-6">
                 
                 <!-- Dashboard Header -->
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <h1 class="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Dashboard Overview</h1>
+                        <p class="text-xs text-gray-500 mt-1">Welcome back, GD. Here's what's happening today.</p>
+                    </div>
                     
                     <div class="flex items-center gap-3">
-                        <div class="flex items-center bg-white rounded-md border border-gray-200 p-1">
-                            <button class="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900 rounded-sm">12 Months</button>
-                            <button class="px-3 py-1.5 text-sm bg-gray-100 text-gray-900 font-medium rounded-sm shadow-sm">30 Days</button>
-                            <button class="px-3 py-1.5 text-sm text-gray-500 hover:text-gray-900 rounded-sm">7 Days</button>
+                        <div class="flex items-center bg-white rounded-md border border-gray-200 p-1 shadow-sm">
+                            <button class="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-900 rounded-sm">12 Months</button>
+                            <button class="px-3 py-1.5 text-xs bg-gray-100 text-gray-900 font-bold rounded-sm shadow-sm">30 Days</button>
+                            <button class="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-900 rounded-sm">7 Days</button>
                         </div>
-                        <button class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm">
+                        <button class="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-md text-xs font-bold text-gray-700 hover:bg-gray-50 shadow-sm transition-colors">
                             <i data-lucide="list-filter" class="w-4 h-4"></i>
                             Edit Layout
                         </button>
@@ -174,47 +549,67 @@
                 <!-- Stats Grid -->
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <!-- Card 1 -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between">
-                        <div class="flex items-center gap-2 mb-3">
-                            <i data-lucide="dollar-sign" class="w-4 h-4 text-[#f36b21]"></i>
-                            <span class="text-sm text-gray-600 font-medium">Total Revenue</span>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between hover:border-orange-200 transition-colors cursor-pointer group">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="dollar-sign" class="w-4 h-4 text-brand"></i>
+                                <span class="text-xs text-gray-600 font-bold">Total Revenue</span>
+                            </div>
+                            <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-300"></i>
                         </div>
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-800">€1,245,710.49</h3>
-                            <p class="text-xs text-emerald-500 mt-2 font-medium">+124% vs previous period</p>
+                            <h3 class="text-2xl font-bold text-gray-800 tracking-tight">€1,245,710.49</h3>
+                            <p class="text-[10px] text-emerald-500 mt-2 font-bold flex items-center gap-1">
+                                <i data-lucide="trending-up" class="w-3 h-3"></i> +124% vs previous period
+                            </p>
                         </div>
                     </div>
                     <!-- Card 2 -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between">
-                        <div class="flex items-center gap-2 mb-3">
-                            <i data-lucide="file-text" class="w-4 h-4 text-[#f36b21]"></i>
-                            <span class="text-sm text-gray-600 font-medium">Open Invoices</span>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between hover:border-orange-200 transition-colors cursor-pointer">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-4 h-4 text-brand"></i>
+                                <span class="text-xs text-gray-600 font-bold">Open Invoices</span>
+                            </div>
+                            <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-300"></i>
                         </div>
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-800">€12,430.50</h3>
-                            <p class="text-xs text-emerald-500 mt-2 font-medium">-5% vs previous period</p>
+                            <h3 class="text-2xl font-bold text-gray-800 tracking-tight">€12,430.50</h3>
+                            <p class="text-[10px] text-red-500 mt-2 font-bold flex items-center gap-1">
+                                <i data-lucide="trending-down" class="w-3 h-3"></i> -5% vs previous period
+                            </p>
                         </div>
                     </div>
                     <!-- Card 3 -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between">
-                        <div class="flex items-center gap-2 mb-3">
-                            <i data-lucide="file-plus" class="w-4 h-4 text-[#f36b21]"></i>
-                            <span class="text-sm text-gray-600 font-medium">New Orders</span>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between hover:border-orange-200 transition-colors cursor-pointer">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="file-plus" class="w-4 h-4 text-brand"></i>
+                                <span class="text-xs text-gray-600 font-bold">New Orders</span>
+                            </div>
+                            <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-300"></i>
                         </div>
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-800">156</h3>
-                            <p class="text-xs text-emerald-500 mt-2 font-medium">+32% vs previous period</p>
+                            <h3 class="text-2xl font-bold text-gray-800 tracking-tight">156</h3>
+                            <p class="text-[10px] text-emerald-500 mt-2 font-bold flex items-center gap-1">
+                                <i data-lucide="trending-up" class="w-3 h-3"></i> +32% vs previous period
+                            </p>
                         </div>
                     </div>
                     <!-- Card 4 -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between">
-                        <div class="flex items-center gap-2 mb-3">
-                            <i data-lucide="user-check" class="w-4 h-4 text-[#f36b21]"></i>
-                            <span class="text-sm text-gray-600 font-medium">Active Customers</span>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col justify-between hover:border-orange-200 transition-colors cursor-pointer">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="user-check" class="w-4 h-4 text-brand"></i>
+                                <span class="text-xs text-gray-600 font-bold">Active Customers</span>
+                            </div>
+                            <i data-lucide="more-horizontal" class="w-4 h-4 text-gray-300"></i>
                         </div>
                         <div>
-                            <h3 class="text-2xl font-bold text-gray-800">1,204</h3>
-                            <p class="text-xs text-emerald-500 mt-2 font-medium">+18% vs previous period</p>
+                            <h3 class="text-2xl font-bold text-gray-800 tracking-tight">1,204</h3>
+                            <p class="text-[10px] text-emerald-500 mt-2 font-bold flex items-center gap-1">
+                                <i data-lucide="trending-up" class="w-3 h-3"></i> +18% vs previous period
+                            </p>
                         </div>
                     </div>
                 </div>
@@ -222,26 +617,27 @@
                 <!-- Charts Section -->
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     
-                    <!-- Main Area Chart -->
+                    <!-- Main Financial Chart -->
                     <div class="lg:col-span-2 bg-white p-5 rounded-lg border border-gray-100 shadow-sm">
-                        <div class="flex items-center gap-2 mb-6">
-                            <i data-lucide="line-chart" class="w-[18px] h-[18px] text-[#f36b21]"></i>
-                            <h2 class="text-sm font-medium text-gray-700">Financial Overview</h2>
+                        <div class="flex items-center justify-between mb-6">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="line-chart" class="w-[18px] h-[18px] text-brand"></i>
+                                <h2 class="text-sm font-bold text-gray-700 uppercase tracking-tight">Financial Overview</h2>
+                            </div>
                             
                             <!-- Legend -->
-                            <div class="ml-auto flex items-center gap-4 text-xs text-gray-500">
-                                <div class="flex items-center gap-1">
-                                    <div class="w-8 h-3 border border-[#f36b21] bg-[#fdeade] rounded-sm"></div>
-                                    Revenue
+                            <div class="flex items-center gap-4 text-[10px] text-gray-500 font-bold">
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-3 h-3 rounded-sm bg-brand"></div>
+                                    REVENUE
                                 </div>
-                                <div class="flex items-center gap-1">
-                                    <div class="w-8 h-3 border border-gray-300 bg-gray-100 rounded-sm"></div>
-                                    Expenses
+                                <div class="flex items-center gap-1.5">
+                                    <div class="w-3 h-3 rounded-sm bg-[#9ca3af]"></div>
+                                    EXPENSES
                                 </div>
                             </div>
                         </div>
                         
-                        <!-- Chart.js Container -->
                         <div class="h-72 w-full mt-2 relative">
                             <canvas id="financialChart"></canvas>
                         </div>
@@ -250,53 +646,42 @@
                     <!-- Order Status Chart -->
                     <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm flex flex-col">
                         <div class="flex items-center gap-2 mb-6">
-                            <i data-lucide="pie-chart" class="w-[18px] h-[18px] text-[#f36b21]"></i>
-                            <h2 class="text-sm font-medium text-gray-700">Order Status</h2>
+                            <i data-lucide="pie-chart" class="w-[18px] h-[18px] text-brand"></i>
+                            <h2 class="text-sm font-bold text-gray-700 uppercase tracking-tight">Order Status</h2>
                         </div>
                         
-                        <!-- SVG Donut Chart -->
+                        <!-- Donut Chart -->
                         <div class="flex-1 flex items-center justify-center min-h-[160px] pb-4">
-                            <div class="relative w-36 h-36">
+                            <div class="relative w-40 h-40">
                                 <svg class="w-full h-full transform -rotate-90" viewBox="0 0 100 100">
+                                    <circle cx="50" cy="50" r="42" fill="transparent" stroke="#f1f5f9" stroke-width="10" />
                                     <!-- Completed Segment (82%) -->
-                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#10b981" stroke-width="12" stroke-dasharray="206.1 251.3" stroke-dashoffset="0" />
+                                    <circle cx="50" cy="50" r="42" fill="transparent" stroke="#10b981" stroke-width="10" stroke-dasharray="216.4 263.8" stroke-dashoffset="0" stroke-linecap="round" />
                                     <!-- Pending Segment (15%) -->
-                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#f59e0b" stroke-width="12" stroke-dasharray="37.7 251.3" stroke-dashoffset="-206.1" />
+                                    <circle cx="50" cy="50" r="42" fill="transparent" stroke="#f59e0b" stroke-width="10" stroke-dasharray="39.5 263.8" stroke-dashoffset="-216.4" stroke-linecap="round" />
                                     <!-- Cancelled Segment (3%) -->
-                                    <circle cx="50" cy="50" r="40" fill="transparent" stroke="#ef4444" stroke-width="12" stroke-dasharray="7.5 251.3" stroke-dashoffset="-243.8" />
+                                    <circle cx="50" cy="50" r="42" fill="transparent" stroke="#ef4444" stroke-width="10" stroke-dasharray="7.9 263.8" stroke-dashoffset="-255.9" stroke-linecap="round" />
                                 </svg>
                                 <div class="absolute inset-0 flex flex-col items-center justify-center">
-                                    <span class="text-2xl font-bold text-gray-800">1,248</span>
-                                    <span class="text-[10px] text-gray-400 font-medium uppercase tracking-wider">Total</span>
+                                    <span class="text-2xl font-black text-gray-800">1,248</span>
+                                    <span class="text-[9px] text-gray-400 font-black uppercase tracking-widest">Orders</span>
                                 </div>
                             </div>
                         </div>
 
                         <div class="flex-none flex flex-col justify-end pt-4 border-t border-gray-50">
-                            <div class="flex justify-between items-end px-1">
+                            <div class="grid grid-cols-3 gap-2 px-1">
                                 <div class="text-center">
-                                    <div class="flex items-center justify-center gap-1.5 mb-1">
-                                        <div class="w-2 h-2 rounded-full bg-emerald-500"></div>
-                                        <p class="text-xs text-gray-500">Completed</p>
-                                    </div>
-                                    <p class="text-lg font-bold text-gray-800">82%</p>
-                                    <p class="text-[10px] text-gray-400 mt-1">1,024 orders</p>
+                                    <p class="text-[9px] font-bold text-emerald-500 uppercase">Completed</p>
+                                    <p class="text-md font-bold text-gray-800">82%</p>
                                 </div>
                                 <div class="text-center">
-                                    <div class="flex items-center justify-center gap-1.5 mb-1">
-                                        <div class="w-2 h-2 rounded-full bg-amber-500"></div>
-                                        <p class="text-xs text-gray-500">Pending</p>
-                                    </div>
-                                    <p class="text-lg font-bold text-gray-800">15%</p>
-                                    <p class="text-[10px] text-gray-400 mt-1">187 orders</p>
+                                    <p class="text-[9px] font-bold text-amber-500 uppercase">Pending</p>
+                                    <p class="text-md font-bold text-gray-800">15%</p>
                                 </div>
                                 <div class="text-center">
-                                    <div class="flex items-center justify-center gap-1.5 mb-1">
-                                        <div class="w-2 h-2 rounded-full bg-red-500"></div>
-                                        <p class="text-xs text-gray-500">Cancelled</p>
-                                    </div>
-                                    <p class="text-lg font-bold text-gray-800">3%</p>
-                                    <p class="text-[10px] text-gray-400 mt-1">37 orders</p>
+                                    <p class="text-[9px] font-bold text-red-500 uppercase">Cancel</p>
+                                    <p class="text-md font-bold text-gray-800">3%</p>
                                 </div>
                             </div>
                         </div>
@@ -307,120 +692,195 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     
                     <!-- Recent Invoices -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm overflow-x-auto">
-                        <div class="flex items-center gap-2 mb-4">
-                            <i data-lucide="file-text" class="w-[18px] h-[18px] text-[#f36b21]"></i>
-                            <h2 class="text-sm font-medium text-gray-700">Recent Invoices</h2>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="flex items-center justify-between mb-4 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="file-text" class="w-[18px] h-[18px] text-brand"></i>
+                                <h2 class="text-sm font-bold text-gray-700 uppercase tracking-tight">Recent Invoices</h2>
+                            </div>
+                            <button class="text-xs font-bold text-brand hover:underline">View All</button>
                         </div>
-                        <table class="w-full text-sm text-left">
-                            <thead class="text-xs text-gray-400 uppercase border-b border-gray-100">
-                                <tr>
-                                    <th class="pb-3 font-semibold">INVOICE</th>
-                                    <th class="pb-3 font-semibold">CLIENT</th>
-                                    <th class="pb-3 font-semibold">AMOUNT</th>
-                                    <th class="pb-3 font-semibold">STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">KAS-000024</td>
-                                    <td class="py-3 text-gray-500">Acme Corp</td>
-                                    <td class="py-3 text-gray-800">€1,250.00</td>
-                                    <td class="py-3 text-gray-500">Pending</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">KAS-000025</td>
-                                    <td class="py-3 text-gray-500">Global Tech</td>
-                                    <td class="py-3 text-gray-800">€3,400.00</td>
-                                    <td class="py-3 text-emerald-500 font-medium">Paid</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">KAS-000026</td>
-                                    <td class="py-3 text-gray-500">Stark Ind</td>
-                                    <td class="py-3 text-gray-800">€850.50</td>
-                                    <td class="py-3 text-red-500 font-medium">Overdue</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">KAS-000027</td>
-                                    <td class="py-3 text-gray-500">Wayne Ent</td>
-                                    <td class="py-3 text-gray-800">€12,000.00</td>
-                                    <td class="py-3 text-gray-500">Pending</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-3 text-gray-800">KAS-000028</td>
-                                    <td class="py-3 text-gray-500">LexCorp</td>
-                                    <td class="py-3 text-gray-800">€450.00</td>
-                                    <td class="py-3 text-emerald-500 font-medium">Paid</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-xs text-left">
+                                <thead class="text-[10px] text-gray-400 uppercase font-bold border-b border-gray-100">
+                                    <tr>
+                                        <th class="pb-3 pr-4">Invoice</th>
+                                        <th class="pb-3 pr-4">Client</th>
+                                        <th class="pb-3 pr-4">Amount</th>
+                                        <th class="pb-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-50">
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">KAS-000024</td>
+                                        <td class="py-3 text-gray-600">Acme Corp</td>
+                                        <td class="py-3 font-bold text-gray-800">€1,250.00</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-600 font-bold text-[10px]">Pending</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">KAS-000025</td>
+                                        <td class="py-3 text-gray-600">Global Tech</td>
+                                        <td class="py-3 font-bold text-gray-800">€3,400.00</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold text-[10px]">Paid</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">KAS-000026</td>
+                                        <td class="py-3 text-gray-600">Stark Ind</td>
+                                        <td class="py-3 font-bold text-gray-800">€850.50</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-red-50 text-red-600 font-bold text-[10px]">Overdue</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">KAS-000027</td>
+                                        <td class="py-3 text-gray-600">Wayne Ent</td>
+                                        <td class="py-3 font-bold text-gray-800">€12,000.00</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-600 font-bold text-[10px]">Pending</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                     <!-- Recent Purchase Orders -->
-                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm overflow-x-auto">
-                        <div class="flex items-center gap-2 mb-4">
-                            <i data-lucide="truck" class="w-[18px] h-[18px] text-[#f36b21]"></i>
-                            <h2 class="text-sm font-medium text-gray-700">Recent Purchase Orders</h2>
+                    <div class="bg-white p-5 rounded-lg border border-gray-100 shadow-sm overflow-hidden flex flex-col">
+                        <div class="flex items-center justify-between mb-4 shrink-0">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="truck" class="w-[18px] h-[18px] text-brand"></i>
+                                <h2 class="text-sm font-bold text-gray-700 uppercase tracking-tight">Purchase Tracking</h2>
+                            </div>
+                            <button class="text-xs font-bold text-brand hover:underline">View All</button>
                         </div>
-                        <table class="w-full text-sm text-left">
-                            <thead class="text-xs text-gray-400 uppercase border-b border-gray-100">
-                                <tr>
-                                    <th class="pb-3 font-semibold">PO NUMBER</th>
-                                    <th class="pb-3 font-semibold">VENDOR</th>
-                                    <th class="pb-3 font-semibold">DATE</th>
-                                    <th class="pb-3 font-semibold">STATUS</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">PO-84926564-1</td>
-                                    <td class="py-3 text-gray-500">Nimag Wholesale</td>
-                                    <td class="py-3 text-gray-500">2026-03-25</td>
-                                    <td class="py-3 text-gray-500">Fully Received</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">PO-84926565</td>
-                                    <td class="py-3 text-gray-500">Nimag Sports RV</td>
-                                    <td class="py-3 text-gray-500">2026-03-22</td>
-                                    <td class="py-3 text-emerald-500 font-medium">Completed</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">PO-84926566</td>
-                                    <td class="py-3 text-gray-500">TechData Inc</td>
-                                    <td class="py-3 text-gray-500">2026-04-10</td>
-                                    <td class="py-3 text-orange-500 font-medium">Pending</td>
-                                </tr>
-                                <tr class="border-b border-gray-50 last:border-0">
-                                    <td class="py-3 text-gray-800">PO-84926567</td>
-                                    <td class="py-3 text-gray-500">Office Supplies Co</td>
-                                    <td class="py-3 text-gray-500">2026-04-12</td>
-                                    <td class="py-3 text-gray-500">Partially Received</td>
-                                </tr>
-                                <tr>
-                                    <td class="py-3 text-gray-800">PO-84926568</td>
-                                    <td class="py-3 text-gray-500">CloudHost Inc</td>
-                                    <td class="py-3 text-gray-500">2026-04-15</td>
-                                    <td class="py-3 text-orange-500 font-medium">Pending</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        <div class="overflow-x-auto flex-1">
+                            <table class="w-full text-xs text-left">
+                                <thead class="text-[10px] text-gray-400 uppercase font-bold border-b border-gray-100">
+                                    <tr>
+                                        <th class="pb-3 pr-4">PO Number</th>
+                                        <th class="pb-3 pr-4">Vendor</th>
+                                        <th class="pb-3 pr-4">Date</th>
+                                        <th class="pb-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-gray-50">
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">PO-84926564-1</td>
+                                        <td class="py-3 text-gray-600">Nimag Wholesale</td>
+                                        <td class="py-3 text-gray-500">2026-03-25</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-600 font-bold text-[10px]">Received</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">PO-84926565</td>
+                                        <td class="py-3 text-gray-600">Nimag Sports RV</td>
+                                        <td class="py-3 text-gray-500">2026-03-22</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-600 font-bold text-[10px]">Closed</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">PO-84926566</td>
+                                        <td class="py-3 text-gray-600">TechData Inc</td>
+                                        <td class="py-3 text-gray-500">2026-04-10</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-amber-50 text-amber-600 font-bold text-[10px]">Draft</span></td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50 transition-colors">
+                                        <td class="py-3 font-bold text-gray-800">PO-84926567</td>
+                                        <td class="py-3 text-gray-600">Office Supp. Co</td>
+                                        <td class="py-3 text-gray-500">2026-04-12</td>
+                                        <td class="py-3"><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-600 font-bold text-[10px]">Partial</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
 
                 </div>
             </div>
         </div>
 
-        <!-- Floating Action Button -->
-        <button class="absolute bottom-6 right-6 w-12 h-12 bg-[#f36b21] hover:bg-orange-600 rounded-full shadow-lg flex items-center justify-center text-white transition-colors z-50">
-            <i data-lucide="list-filter" class="w-5 h-5"></i>
-            <span class="absolute top-0 right-0 w-3 h-3 bg-red-500 rounded-full border-2 border-white text-[8px] flex items-center justify-center font-bold">1</span>
+        <!-- Floating AI Action Button -->
+        <button onclick="toggleAIPanel()" class="absolute bottom-6 right-6 w-12 h-12 bg-brand hover:bg-orange-600 rounded-full shadow-lg flex items-center justify-center text-white transition-all transform hover:scale-110 z-50">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span class="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full border-2 border-white text-[8px] flex items-center justify-center font-black">AI</span>
         </button>
 
     </main>
 
     <!-- Script Initialize -->
     <script>
-        // Responsive Sidebar Toggle
+        // Store open dropdowns to handle click-outside
+        let activeDropdownId = null;
+
+        // Toggle Generic Dropdowns
+        function toggleDropdown(id) {
+            const dropdown = document.getElementById(id);
+            const isVisible = dropdown.classList.contains('dropdown-show');
+            
+            // Close all first
+            document.querySelectorAll('.transition-dropdown').forEach(d => {
+                d.classList.remove('dropdown-show');
+                d.classList.add('dropdown-enter');
+            });
+
+            if (!isVisible) {
+                dropdown.classList.remove('dropdown-enter');
+                dropdown.classList.add('dropdown-show');
+                activeDropdownId = id;
+            } else {
+                activeDropdownId = null;
+            }
+        }
+
+        // Global Search Functions
+        function openSearch() {
+            const modal = document.getElementById('searchModal');
+            const panel = document.getElementById('searchPanel');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                panel.classList.remove('scale-95', 'opacity-0');
+                panel.classList.add('scale-100', 'opacity-100');
+                document.getElementById('globalSearchInput').focus();
+            }, 10);
+        }
+
+        function closeSearch() {
+            const modal = document.getElementById('searchModal');
+            const panel = document.getElementById('searchPanel');
+            panel.classList.remove('scale-100', 'opacity-100');
+            panel.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 200);
+        }
+
+        // AI Chat Panel Toggle
+        function toggleAIPanel() {
+            const panel = document.getElementById('aiChatPanel');
+            const isOpen = panel.classList.contains('translate-x-0');
+            if (isOpen) {
+                panel.classList.remove('translate-x-0');
+                panel.classList.add('translate-x-full');
+            } else {
+                panel.classList.remove('translate-x-full');
+                panel.classList.add('translate-x-0');
+            }
+        }
+
+        // Handle clicks outside dropdowns
+        window.onclick = function(event) {
+            // Close dropdowns if clicking outside
+            if (activeDropdownId && !event.target.closest('#' + activeDropdownId) && !event.target.closest('[onclick*="' + activeDropdownId + '"]')) {
+                toggleDropdown(activeDropdownId);
+            }
+        };
+
+        // Handle ESC key for modals
+        document.onkeydown = function(evt) {
+            evt = evt || window.event;
+            if (evt.keyCode == 27) {
+                closeSearch();
+            }
+            // CMD/CTRL + K for Search
+            if ((evt.metaKey || evt.ctrlKey) && evt.keyCode == 75) {
+                evt.preventDefault();
+                openSearch();
+            }
+        };
+
+        // Sidebar Toggle
         function toggleSidebar() {
             const sidebar = document.getElementById('sidebar');
             const overlay = document.getElementById('sidebarOverlay');
@@ -428,12 +888,50 @@
             overlay.classList.toggle('hidden');
         }
 
+        // Submenu Accordion Toggle
+        function toggleSubmenu(id, el) {
+            const submenu = document.getElementById(id);
+            const icon = el.querySelector('.rotate-icon');
+            const isOpen = submenu.classList.contains('open');
+
+            if (!isOpen) {
+                submenu.classList.add('open');
+                icon.classList.add('active');
+            } else {
+                submenu.classList.remove('open');
+                icon.classList.remove('active');
+            }
+        }
+
+        // Navigation Active State Handler
+        function handleNavClick(el, submenuId) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('nav-link-active', 'bg-[#fff3e8]', 'text-[#fd8520]', 'font-medium');
+                item.classList.add('text-gray-600', 'hover:bg-brand-light', 'hover:text-brand');
+                const icon = item.querySelector('[data-lucide]');
+                if (icon) icon.style.color = '#94a3b8';
+                const chevron = item.querySelector('.rotate-icon');
+                if (chevron) chevron.style.color = '#94a3b8';
+            });
+
+            el.classList.add('nav-link-active');
+            el.classList.remove('text-gray-600', 'hover:bg-brand-light', 'hover:text-brand');
+            
+            const icon = el.querySelector('[data-lucide]');
+            if (icon) icon.style.color = '#fd8520';
+            const chevron = el.querySelector('.rotate-icon');
+            if (chevron) chevron.style.color = '#fd8520';
+
+            if (submenuId) {
+                toggleSubmenu(submenuId, el);
+            }
+        }
+
         // Inisialisasi Lucide Icons
         lucide.createIcons();
 
         // Inisialisasi Chart.js
         const ctx = document.getElementById('financialChart').getContext('2d');
-        
         const labels = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         const dataRevenue = [180000, 190000, 170000, 160000, 175000, 165000, 170000, 205000, 230000, 210000, 240000, 235000];
         const dataExpenses = [40000, 30000, 50000, 40000, 55000, 40000, 70000, 100000, 110000, 120000, 150000, 140000];
@@ -446,94 +944,73 @@
                     {
                         label: 'Revenue',
                         data: dataRevenue,
-                        borderColor: '#f36b21',
-                        backgroundColor: '#fff',
-                        borderWidth: 2.5,
-                        tension: 0.4, // Membuat garis melengkung halus
+                        borderColor: '#fd8520',
+                        backgroundColor: (context) => {
+                            const chart = context.chart;
+                            const {ctx, chartArea} = chart;
+                            if (!chartArea) return null;
+                            const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                            gradient.addColorStop(0, 'rgba(253, 133, 32, 0.15)');
+                            gradient.addColorStop(1, 'rgba(253, 133, 32, 0)');
+                            return gradient;
+                        },
+                        fill: true,
+                        borderWidth: 2,
+                        tension: 0.4,
                         pointBackgroundColor: '#fff',
-                        pointBorderColor: '#f36b21',
+                        pointBorderColor: '#fd8520',
                         pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
                     },
                     {
                         label: 'Expenses',
                         data: dataExpenses,
                         borderColor: '#9ca3af',
-                        backgroundColor: '#fff',
-                        borderWidth: 2.5,
-                        tension: 0.4, // Membuat garis melengkung halus
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4,
                         pointBackgroundColor: '#fff',
                         pointBorderColor: '#9ca3af',
                         pointBorderWidth: 2,
-                        pointRadius: 4,
-                        pointHoverRadius: 6,
+                        pointRadius: 3,
+                        pointHoverRadius: 5,
                     }
                 ]
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                interaction: {
-                    mode: 'index',
-                    intersect: false,
-                },
                 plugins: {
-                    legend: {
-                        display: false // Sembunyikan legend bawaan, pakai legend HTML yang sudah ada
-                    },
+                    legend: { display: false },
                     tooltip: {
-                        backgroundColor: 'white',
-                        titleColor: '#64748b',
+                        backgroundColor: '#fff',
+                        titleColor: '#1e293b',
                         bodyColor: '#1e293b',
-                        borderColor: '#e2e8f0',
+                        borderColor: '#f1f5f9',
                         borderWidth: 1,
-                        padding: 10,
-                        boxPadding: 4,
-                        usePointStyle: true,
+                        padding: 12,
+                        titleFont: { size: 10, weight: 'bold', family: "'Poppins', sans-serif" },
+                        bodyFont: { size: 12, family: "'Poppins', sans-serif" },
+                        displayColors: true,
                         callbacks: {
                             label: function(context) {
-                                let label = context.dataset.label || '';
-                                if (label) {
-                                    label += ': ';
-                                }
-                                if (context.parsed.y !== null) {
-                                    label += '€' + context.parsed.y.toLocaleString();
-                                }
-                                return label;
+                                return '€' + context.parsed.y.toLocaleString();
                             }
                         }
                     }
                 },
                 scales: {
                     x: {
-                        grid: {
-                            display: false,
-                            drawBorder: false,
-                        },
-                        ticks: {
-                            color: '#64748b',
-                            font: {
-                                size: 11,
-                                family: "'Poppins', sans-serif"
-                            }
-                        }
+                        grid: { display: false },
+                        ticks: { color: '#94a3b8', font: { size: 10, weight: 'bold' } }
                     },
                     y: {
-                        grid: {
-                            color: '#f1f5f9',
-                            borderDash: [3, 3],
-                            drawBorder: false,
-                        },
+                        grid: { color: '#f8fafc', borderDash: [5, 5] },
                         ticks: {
-                            color: '#64748b',
-                            font: {
-                                size: 11,
-                                family: "'Poppins', sans-serif"
-                            },
-                            callback: function(value, index, values) {
-                                return (value / 1000) + 'k';
-                            }
+                            color: '#94a3b8',
+                            font: { size: 10, weight: 'bold' },
+                            callback: (val) => (val / 1000) + 'k'
                         }
                     }
                 }
